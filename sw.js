@@ -1,8 +1,9 @@
 const CACHE_PREFIX = 'balance-';
-const CACHE = CACHE_PREFIX + 'v1-2';
+const CACHE = CACHE_PREFIX + 'v1-3';
 const scope = new URL(self.registration.scope);
 const shell = new URL('index.html', scope).href;
-const assets = [shell, new URL('manifest.json', scope).href, new URL('icon.png', scope).href];
+const assets = [shell, ...['manifest.json', 'icon.png', 'catalog.js', 'nutrition.js', 'scan.js', 'vendor/zxing.min.js']
+  .map(file => new URL(file, scope).href)];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
