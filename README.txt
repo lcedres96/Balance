@@ -11,3 +11,5 @@ Balance busca actualizaciones al abrirse, al volver al primer plano y al recuper
 
 NUTRICIÓN
 El catálogo usa valores orientativos por 100 g o 100 ml. Las fotos de etiquetas y códigos se procesan en el dispositivo. El código se consulta en Open Food Facts cuando el producto aún no está guardado. El lector de etiquetas descarga el motor Tesseract.js y los modelos de idioma cuando se usa. Los códigos se leen con ZXing 0.21.3, incluido con su licencia en vendor/.
+
+El catálogo ampliado agrega una selección de 957 entradas genéricas de USDA FoodData Central, FNDDS 2021–2023 (https://fdc.nal.usda.gov/download-datasets/). Sus valores corresponden a 100 g y sus identificadores conservan el número FDC original. La selección da prioridad a preparaciones cotidianas y distribuye los ejemplos entre grupos de alimentos. Las descripciones se adaptaron al español y el buscador también reconoce su nombre original.

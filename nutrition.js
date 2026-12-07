@@ -1,7 +1,8 @@
 const nutrients = ['kcal', 'p', 'c', 'f'];
 const mealTypes = ['Desayuno', 'Almuerzo', 'Merienda', 'Cena', 'Otro'];
 const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const foodCatalog = () => [...S.foods, ...commonFoods];
+const foodCatalog = () => [...S.foods, ...commonFoods, ...surveyFoods];
+const foodPageSize = 20;
 
 function mealOptions() {
   return mealTypes.map(meal => `<option>${meal}</option>`).join('');
@@ -21,7 +22,7 @@ function nutritionView() {
       <option value="all">Todos</option><option value="favorites">Favoritos</option><option value="recent">Recientes</option>
     </select>
     <div id="foodResults">${foodResults()}</div>
-    <small>Los valores de alimentos comunes son aproximados.</small>
+    <small>Los valores del catálogo son orientativos.</small>
     <form id="mealForm" hidden onsubmit="logMeal(event)">
       <h3 id="chosenFood"></h3>
       <button id="favorite" type="button" onclick="toggleFavorite()">Guardar en favoritos</button>
@@ -80,22 +81,36 @@ function fieldGroup(id, label) {
   return `<div>${field(id, label)}</div>`;
 }
 
-function foodResults(query = '', filter = 'all') {
+function foodResults(query = '', filter = 'all', limit = foodPageSize) {
+  const search = normalize(query).trim();
+  if (!search && filter === 'all') return '<p>Buscá entre 1.000 alimentos y preparaciones.</p>';
   const catalog = foodCatalog();
-  const available = new Map(catalog.map(food => [food.id, food]));
+  const available = new Map(catalog.map((food, index) => [food.id, {food, index}]));
   const recent = [...new Set(S.meals.slice().reverse().map(entry => entry.foodId))];
   const ids = filter === 'favorites' ? (S.settings.favoriteFoods || []) : recent;
-  const foods = filter === 'all' ? catalog : ids.map(id => available.get(id)).filter(Boolean);
-  const words = normalize(query).trim().split(/\s+/);
-  const matches = foods.filter(food => words.every(word => normalize(food.name).includes(word)));
-  const shown = query.trim() || filter !== 'all' ? matches : matches.slice(0, 8);
-  if (!shown.length) return '<p>Sin alimentos para mostrar.</p>';
-  return shown.map(food => `<button type="button" class="food-option"
-    onclick="selectFood(foodCatalog()[${catalog.indexOf(food)}])">${esc(food.name)}</button>`).join('');
+  const entries = filter === 'all' ? [...available.values()] : ids.map(id => available.get(id)).filter(Boolean);
+  const words = search ? search.split(/\s+/) : [];
+  const matches = entries.flatMap(entry => {
+    const name = normalize(entry.food.name);
+    const aliases = normalize(entry.food.sourceName || '');
+    if (!words.every(word => name.includes(word) || aliases.includes(word))) return [];
+    const rank = !search || name === search ? 0 : name.startsWith(search) ? 1 :
+      words.every(word => name.includes(word)) ? 2 : 3;
+    return [{...entry, rank}];
+  }).sort((a, b) => a.rank - b.rank);
+  if (!matches.length) return '<p>Sin alimentos para mostrar.</p>';
+  const results = matches.slice(0, limit).map(({food, index}) => `<button type="button" class="food-option"
+    onclick="selectFood(foodCatalog()[${index}])">${esc(food.name)}</button>`).join('');
+  const more = matches.length > limit ? `<p>Mostrando ${limit} de ${matches.length}.
+    <button type="button" onclick="showFoods(${limit + foodPageSize}, true)">Ver más</button></p>` : '';
+  return results + more;
 }
 
-function showFoods() {
-  $('foodResults').innerHTML = foodResults(val('foodSearch'), val('foodFilter'));
+function showFoods(limit = foodPageSize, focusNext = false) {
+  const container = $('foodResults');
+  const previousCount = container.querySelectorAll('.food-option').length;
+  container.innerHTML = foodResults(val('foodSearch'), val('foodFilter'), limit);
+  if (focusNext) container.querySelectorAll('.food-option')[previousCount]?.focus();
 }
 
 function selectFood(food, entry) {
